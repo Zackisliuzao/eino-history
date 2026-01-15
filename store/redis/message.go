@@ -292,6 +292,51 @@ func (r *MessageStore) ListByConversation(conversationID string, offset, limit i
 	return msgs, nil
 }
 
+// GetLatestByConversation 获取会话的最新消息（按created_at降序）
+func (r *MessageStore) GetLatestByConversation(conversationID string) (*models.Message, error) {
+	ctx := context.Background()
+
+	convKey := ConversationMessagesPrefix + conversationID
+
+	// 获取所有消息ID
+	msgIDs, err := r.client.ZRevRange(ctx, convKey, 0, 0).Result()
+	if err != nil {
+		if r.logger != nil {
+			r.logger.Error("获取会话最新消息ID失败: %v", err)
+		} else if r.debug {
+			r.logError("获取会话最新消息ID失败: %v", err)
+		}
+		return nil, err
+	}
+
+	if len(msgIDs) == 0 {
+		if r.logger != nil {
+			r.logger.Error("会话 %s 没有消息", conversationID)
+		} else if r.debug {
+			r.logError("会话 %s 没有消息", conversationID)
+		}
+		return nil, fmt.Errorf("no messages found for conversation: %s", conversationID)
+	}
+
+	// 获取最新消息
+	latestMsgID := msgIDs[0]
+	msg, err := r.GetByID(latestMsgID)
+	if err != nil {
+		if r.logger != nil {
+			r.logger.Error("获取最新消息详情失败: %v", err)
+		} else if r.debug {
+			r.logError("获取最新消息详情失败: %v", err)
+		}
+		return nil, err
+	}
+
+	if r.logger != nil {
+		r.logger.Info("获取到会话 %s 的最新消息 %s", conversationID, msg.MsgID)
+	}
+
+	return msg, nil
+}
+
 // UpdateStatus 更新消息状态
 func (r *MessageStore) UpdateStatus(msgID string, status string) error {
 	msg, err := r.GetByID(msgID)

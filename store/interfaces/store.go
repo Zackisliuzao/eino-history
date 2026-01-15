@@ -45,6 +45,14 @@ type MessageStore interface {
 	//   - error: 如果获取过程中发生错误
 	ListByConversation(conversationID string, offset, limit int) ([]*models.Message, error)
 
+	// GetLatestByConversation 获取会话的最新消息（按创建时间降序）
+	// 参数:
+	//   - conversationID: 会话ID
+	// 返回:
+	//   - *models.Message: 最新的消息对象
+	//   - error: 如果获取过程中发生错误
+	GetLatestByConversation(conversationID string) (*models.Message, error)
+
 	// UpdateStatus 更新消息状态
 	// 参数:
 	//   - msgID: 消息ID

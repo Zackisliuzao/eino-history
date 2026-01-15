@@ -82,6 +82,25 @@ func (r *MessageStore) ListByConversation(conversationID string, offset, limit i
 	return msgs, err
 }
 
+// GetLatestByConversation 获取会话的最新消息（按created_at降序）
+func (r *MessageStore) GetLatestByConversation(conversationID string) (*models.Message, error) {
+	var msg models.Message
+	err := r.db.Where("conversation_id = ?", conversationID).
+		Order("created_at DESC, id DESC").
+		First(&msg).Error
+
+	if err != nil && r.logger != nil {
+		r.logger.Error("获取会话 %s 的最新消息失败: %v", conversationID, err)
+		return nil, err
+	}
+
+	if r.logger != nil {
+		r.logger.Info("获取到会话 %s 的最新消息 %s", conversationID, msg.MsgID)
+	}
+
+	return &msg, nil
+}
+
 // UpdateStatus 更新消息状态
 func (r *MessageStore) UpdateStatus(msgID string, status string) error {
 	err := r.db.Model(&models.Message{}).Where("msg_id = ?", msgID).Update("status", status).Error
